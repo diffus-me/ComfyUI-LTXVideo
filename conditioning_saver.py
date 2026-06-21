@@ -8,8 +8,9 @@ from comfy_api.latest import io, ui
 
 from .nodes_registry import comfy_node
 
+import execution_context
 
-@comfy_node(name="LTXVSaveConditioning")
+# @comfy_node(name="LTXVSaveConditioning")
 class LTXVSaveConditioning(io.ComfyNode):
     @classmethod
     def define_schema(cls) -> io.Schema:
@@ -22,11 +23,12 @@ class LTXVSaveConditioning(io.ComfyNode):
                 io.String.Input("filename", default="conditioning"),
                 io.Combo.Input("dtype", options=["bfloat16", "float16"]),
             ],
+            hidden=[io.Hidden.exec_context],
             is_output_node=True,
         )
 
     @classmethod
-    def execute(cls, conditioning: list, filename: str, dtype: str) -> io.NodeOutput:
+    def execute(cls, conditioning: list, filename: str, dtype: str, exec_context: execution_context.ExecutionContext) -> io.NodeOutput:
         if not conditioning or len(conditioning) == 0:
             raise ValueError("Conditioning is empty")
 

@@ -13,6 +13,8 @@ from comfy_api.latest import io
 from .latents import LTXVDilateLatent
 from .nodes_registry import NODES_DISPLAY_NAME_PREFIX, comfy_node
 
+import execution_context
+
 
 @comfy_node(name="LTXAddVideoICLoRAGuide")
 class LTXAddVideoICLoRAGuide(io.ComfyNode):
@@ -469,7 +471,7 @@ class LTXAddVideoICLoRAGuideAdvanced(LTXAddVideoICLoRAGuide):
 @comfy_node(name="LTXICLoRALoaderModelOnly")
 class LTXICLoRALoaderModelOnly(io.ComfyNode):
     @classmethod
-    def define_schema(cls):
+    def define_schema(cls, exec_context: execution_context.ExecutionContext):
         return io.Schema(
             node_id="LTXICLoRALoaderModelOnly",
             display_name=NODES_DISPLAY_NAME_PREFIX + " IC-LoRA Loader Model Only",
@@ -479,7 +481,7 @@ class LTXICLoRALoaderModelOnly(io.ComfyNode):
                 io.Model.Input("model"),
                 io.Combo.Input(
                     "lora_name",
-                    options=folder_paths.get_filename_list("loras"),
+                    options=folder_paths.get_filename_list(exec_context, "loras"),
                 ),
                 io.Float.Input(
                     "strength_model",
@@ -493,11 +495,14 @@ class LTXICLoRALoaderModelOnly(io.ComfyNode):
                 io.Model.Output("model"),
                 io.Float.Output("latent_downscale_factor"),
             ],
+            hidden=[
+                io.Hidden.exec_context,
+            ]
         )
 
     @classmethod
-    def execute(cls, model, lora_name, strength_model) -> io.NodeOutput:
-        lora_path = folder_paths.get_full_path_or_raise("loras", lora_name)
+    def execute(cls, model, lora_name, strength_model, exec_context: execution_context.ExecutionContext) -> io.NodeOutput:
+        lora_path = folder_paths.get_full_path_or_raise(exec_context, "loras", lora_name)
 
         # Load lora and extract metadata
         lora, metadata = comfy.utils.load_torch_file(

@@ -13,6 +13,8 @@ from safetensors import safe_open
 
 from .nodes_registry import comfy_node
 
+import execution_context
+
 logger = logging.getLogger(__name__)
 
 LTXV_API_BASE_URL = "https://api.ltx.video"
@@ -26,10 +28,10 @@ INVALID_API_KEY_MESSAGE = (
 MISSING_MODEL_ID_MESSAGE = "Model ID cannot be identified from the provided model file"
 
 
-def extract_model_id(ckpt_name: str) -> str:
+def extract_model_id(exec_context: execution_context.ExecutionContext, ckpt_name: str) -> str:
     model_id_key = "encrypted_wandb_properties"
     with safe_open(
-        folder_paths.get_full_path_or_raise("checkpoints", ckpt_name),
+        folder_paths.get_full_path_or_raise(exec_context, "checkpoints", ckpt_name),
         framework="pt",
         device="cpu",
     ) as f:
@@ -58,7 +60,7 @@ class GemmaAPITextEncode:
     """
 
     @classmethod
-    def INPUT_TYPES(cls):
+    def INPUT_TYPES(cls, exec_context: execution_context.ExecutionContext):
         return {
             "required": {
                 "api_key": (
@@ -86,10 +88,13 @@ class GemmaAPITextEncode:
                     },
                 ),
                 "ckpt_name": (
-                    folder_paths.get_filename_list("checkpoints"),
+                    folder_paths.get_filename_list(exec_context, "checkpoints"),
                     {"tooltip": "The name of the checkpoint (model) to load."},
                 ),
             },
+            "hidden": {
+                "exec_context": "EXECUTION_CONTEXT",
+            }
         }
 
     RETURN_TYPES = ("CONDITIONING",)
@@ -98,7 +103,7 @@ class GemmaAPITextEncode:
     CATEGORY = "api node/text/Lightricks"
 
     def encode(
-        self, api_key: str, prompt: str, ckpt_name: str, enhance_prompt: bool = False
+        self, api_key: str, prompt: str, ckpt_name: str, enhance_prompt: bool = False, exec_context: execution_context.ExecutionContext = None
     ):
         if not api_key:
             raise ValueError("API key is required")
@@ -109,7 +114,7 @@ class GemmaAPITextEncode:
         if not ckpt_name or not ckpt_name.strip():
             raise ValueError("Model path is required")
 
-        model_id = extract_model_id(ckpt_name)
+        model_id = extract_model_id(exec_context, ckpt_name)
         payload = {
             "prompt": prompt,
             "model_id": model_id,

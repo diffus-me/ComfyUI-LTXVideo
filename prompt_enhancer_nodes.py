@@ -10,6 +10,8 @@ from transformers import AutoModelForCausalLM, AutoProcessor, AutoTokenizer
 from .nodes_registry import comfy_node
 from .prompt_enhancer_utils import generate_cinematic_prompt
 
+import execution_context
+
 LLM_NAME = ["unsloth/Llama-3.2-3B-Instruct"]
 
 IMAGE_CAPTIONER = ["MiaoshouAI/Florence-2-large-PromptGen-v2.0"]
@@ -61,7 +63,7 @@ class PromptEnhancer(torch.nn.Module):
         return self.model_size
 
 
-@comfy_node(name="LTXVPromptEnhancerLoader")
+# @comfy_node(name="LTXVPromptEnhancerLoader")
 class LTXVPromptEnhancerLoader:
     @classmethod
     def INPUT_TYPES(s):
@@ -92,7 +94,7 @@ class LTXVPromptEnhancerLoader:
     OUTPUT_NODE = False
     DESCRIPTION = "Downloads and initializes LLM and image captioning models from Hugging Face to enhance text prompts for image generation."
 
-    def model_path_download_if_needed(self, model_name):
+    def model_path_download_if_needed(self, model_name, exec_context: execution_context.ExecutionContext):
         model_directory = os.path.join(folder_paths.models_dir, MODELS_PATH_KEY)
         os.makedirs(model_directory, exist_ok=True)
 
@@ -157,7 +159,7 @@ class LTXVPromptEnhancerLoader:
         return (patcher,)
 
 
-@comfy_node(name="LTXVPromptEnhancer")
+# @comfy_node(name="LTXVPromptEnhancer")
 class LTXVPromptEnhancer:
     @classmethod
     def INPUT_TYPES(s):

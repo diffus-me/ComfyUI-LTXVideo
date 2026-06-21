@@ -46,12 +46,24 @@ def _is_v3_node(node_class: Type) -> bool:
 
 def _wrap_define_schema(node_class: Type, display_name: str) -> None:
     """Wrap the define_schema method to inject the display_name into the schema."""
+    import inspect
+    import execution_context
     original_define_schema = node_class.define_schema
 
     @classmethod
     @wraps(original_define_schema.__func__)
-    def wrapped_define_schema(cls):
-        schema = original_define_schema.__func__(cls)
+    def wrapped_define_schema(cls, exec_context: execution_context.ExecutionContext):
+        need_exec_context = False
+        signature = inspect.signature(node_class.define_schema)
+        for i, param in enumerate(signature.parameters.values()):
+            if param.annotation == execution_context.ExecutionContext or param.annotation == "execution_context.ExecutionContext":
+                need_exec_context = True
+                break
+
+        if need_exec_context:
+            schema = original_define_schema.__func__(cls, exec_context)
+        else:
+            schema = original_define_schema.__func__(cls)
         # Only set display_name if not already set in the schema
         if schema.display_name is None:
             schema.display_name = display_name
@@ -107,8 +119,8 @@ def comfy_node(
         description = _format_description(description, name, experimental, deprecated)
 
         # For v3 nodes, wrap define_schema to inject the display_name
-        if _is_v3_node(node_class):
-            _wrap_define_schema(node_class, description)
+        # if _is_v3_node(node_class):
+        #     _wrap_define_schema(node_class, description)
 
         register_node(node_class, name, description)
         return node_class

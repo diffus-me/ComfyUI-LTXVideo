@@ -13,6 +13,8 @@ from comfy.ldm.lightricks.vae.audio_vae import AudioVAE
 from comfy_api.latest import io
 from comfy_extras.nodes_hunyuan import LatentUpscaleModelLoader
 
+import execution_context
+
 
 class AnyType(str):
     """Custom type that matches any ComfyUI type for dependency inputs."""
@@ -28,8 +30,8 @@ class LowVRAMCheckpointLoader(nodes.CheckpointLoaderSimple):
     """Load Checkpoint with dependency input for sequential loading in low VRAM scenarios."""
 
     @classmethod
-    def INPUT_TYPES(s) -> dict:
-        base_types = super().INPUT_TYPES()
+    def INPUT_TYPES(s, exec_context: execution_context.ExecutionContext) -> dict:
+        base_types = super().INPUT_TYPES(exec_context)
         base_types["optional"] = {
             "dependencies": (
                 any_type,
@@ -59,11 +61,11 @@ class LowVRAMAudioVAELoader:
     """Load LTXV Audio VAE with dependency input for sequential loading in low VRAM scenarios."""
 
     @classmethod
-    def INPUT_TYPES(s) -> dict:
+    def INPUT_TYPES(s, exec_context: execution_context.ExecutionContext) -> dict:
         return {
             "required": {
                 "ckpt_name": (
-                    folder_paths.get_filename_list("checkpoints"),
+                    folder_paths.get_filename_list(exec_context, "checkpoints"),
                     {"tooltip": "Audio VAE checkpoint to load."},
                 ),
             },
@@ -75,6 +77,9 @@ class LowVRAMAudioVAELoader:
                     },
                 ),
             },
+            "hidden": {
+                "exec_context": "EXECUTION_CONTEXT",
+            }
         }
 
     RETURN_TYPES = ("VAE",)
@@ -90,8 +95,9 @@ class LowVRAMAudioVAELoader:
         self,
         ckpt_name: str,
         dependencies: object = None,  # noqa: ARG002 - required for ComfyUI optional inputs
+        exec_context: execution_context.ExecutionContext = None,
     ) -> tuple:
-        ckpt_path = folder_paths.get_full_path_or_raise("checkpoints", ckpt_name)
+        ckpt_path = folder_paths.get_full_path_or_raise(exec_context, "checkpoints", ckpt_name)
         sd, metadata = comfy.utils.load_torch_file(ckpt_path, return_metadata=True)
         audio_vae = AudioVAE(sd, metadata)
         return (audio_vae,)
@@ -101,7 +107,7 @@ class LowVRAMLatentUpscaleModelLoader(LatentUpscaleModelLoader):
     """Load latent upsampler with dependency input for sequential loading in low VRAM scenarios."""
 
     @classmethod
-    def define_schema(cls):
+    def define_schema(cls, exec_context: execution_context.ExecutionContext):
         return io.Schema(
             node_id="LowVRAMLatentUpscaleModelLoader",
             display_name="Low VRAMLoad Latent Upscale Model",
@@ -109,7 +115,7 @@ class LowVRAMLatentUpscaleModelLoader(LatentUpscaleModelLoader):
             inputs=[
                 io.Combo.Input(
                     "model_name",
-                    options=folder_paths.get_filename_list("latent_upscale_models"),
+                    options=folder_paths.get_filename_list(exec_context, "latent_upscale_models"),
                 ),
                 io.AnyType.Input(
                     "dependencies",
@@ -120,8 +126,11 @@ class LowVRAMLatentUpscaleModelLoader(LatentUpscaleModelLoader):
             outputs=[
                 io.LatentUpscaleModel.Output(),
             ],
+            hidden=[
+                io.Hidden.exec_context,
+            ]
         )
 
     @classmethod
-    def execute(cls, model_name, dependencies=None) -> io.NodeOutput:
-        return LatentUpscaleModelLoader.execute(model_name=model_name)
+    def execute(cls, model_name, dependencies=None, exec_context: execution_context.ExecutionContext=None) -> io.NodeOutput:
+        return LatentUpscaleModelLoader.execute(model_name=model_name, exec_context=exec_context)

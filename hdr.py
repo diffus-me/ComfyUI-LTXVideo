@@ -14,6 +14,8 @@ from torch import Tensor
 
 from .nodes_registry import comfy_node
 
+import execution_context
+
 logger = logging.getLogger("LTXVideo.hdr")
 
 
@@ -203,6 +205,7 @@ class LTXVHDRDecodePostprocess:
         output_dir: str,
         filename_prefix: str,
         half_precision: bool,
+        exec_context: execution_context.ExecutionContext,
     ) -> None:
         try:
             import cv2
@@ -217,7 +220,7 @@ class LTXVHDRDecodePostprocess:
         import numpy as np
 
         if not os.path.isabs(output_dir):
-            output_dir = os.path.join(folder_paths.get_output_directory(), output_dir)
+            output_dir = os.path.join(folder_paths.get_output_directory(exec_context.user_hash), output_dir)
 
         os.makedirs(output_dir, exist_ok=True)
 

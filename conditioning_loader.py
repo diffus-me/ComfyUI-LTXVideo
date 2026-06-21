@@ -9,12 +9,13 @@ from comfy_api.latest import io
 
 from .nodes_registry import comfy_node
 
+import execution_context
 
 @comfy_node(name="LTXVLoadConditioning")
 class LTXVLoadConditioning(io.ComfyNode):
     @classmethod
-    def define_schema(cls) -> io.Schema:
-        files = folder_paths.get_filename_list("embeddings")
+    def define_schema(cls, exec_context: execution_context.ExecutionContext) -> io.Schema:
+        files = folder_paths.get_filename_list(exec_context, "embeddings")
         if not files:
             files = [""]
         return io.Schema(
@@ -28,11 +29,14 @@ class LTXVLoadConditioning(io.ComfyNode):
             outputs=[
                 io.Conditioning.Output(),
             ],
+            hidden={
+                io.Hidden.exec_context
+            }
         )
 
     @classmethod
-    def execute(cls, file_name: str, device: str) -> io.NodeOutput:
-        file_path = folder_paths.get_full_path("embeddings", file_name)
+    def execute(cls, file_name: str, device: str, exec_context: execution_context.ExecutionContext) -> io.NodeOutput:
+        file_path = folder_paths.get_full_path(exec_context, "embeddings", file_name)
         if not Path(file_path).exists():
             raise FileNotFoundError(f"Conditioning file not found: {file_path}")
 
@@ -64,17 +68,17 @@ class LTXVLoadConditioning(io.ComfyNode):
         return io.NodeOutput(conditioning)
 
     @classmethod
-    def fingerprint_inputs(cls, file_name: str, device: str) -> str:
-        file_path = folder_paths.get_full_path("embeddings", file_name)
+    def fingerprint_inputs(cls, file_name: str, device: str, exec_context: execution_context.ExecutionContext) -> str:
+        file_path = folder_paths.get_full_path(exec_context, "embeddings", file_name)
         with open(file_path, "rb") as f:
             return hashlib.sha256(f.read()).hexdigest()
 
     @classmethod
-    def validate_inputs(cls, file_name: str, device: str) -> bool | str:
+    def validate_inputs(cls, file_name: str, device: str, exec_context: execution_context.ExecutionContext) -> bool | str:
         if not file_name:
             return "No files found. Please save a conditioning first."
         try:
-            file_path = folder_paths.get_full_path("embeddings", file_name)
+            file_path = folder_paths.get_full_path(exec_context, "embeddings", file_name)
             if not Path(file_path).exists():
                 return f"File not found: {file_name}"
         except Exception:

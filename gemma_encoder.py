@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 import comfy.model_management
 import comfy.sd
 import comfy.supported_models_base
+import execution_context
 import folder_paths
 import torch
 from PIL import Image
@@ -216,15 +217,15 @@ def find_matching_dir(root_path: str, pattern: str) -> str:
 @comfy_node(name="LTXVGemmaCLIPModelLoader", description="Gemma 3 Model Loader")
 class LTXVGemmaCLIPModelLoader:
     @classmethod
-    def INPUT_TYPES(s):
+    def INPUT_TYPES(s, exec_context: execution_context.ExecutionContext):
         return {
             "required": {
                 "gemma_path": (
-                    folder_paths.get_filename_list("text_encoders"),
+                    folder_paths.get_filename_list(exec_context, "text_encoders"),
                     {"tooltip": "The name of the text encoder model to load."},
                 ),
                 "ltxv_path": (
-                    folder_paths.get_filename_list("checkpoints"),
+                    folder_paths.get_filename_list(exec_context, "checkpoints"),
                     {"tooltip": "The name of the ltxv model to load."},
                 ),
                 "max_length": (
@@ -241,8 +242,8 @@ class LTXVGemmaCLIPModelLoader:
     TITLE = "LTXV Gemma CLIP Loader"
     OUTPUT_NODE = False
 
-    def load_model(self, gemma_path: str, ltxv_path: str, max_length: int):
-        path = Path(folder_paths.get_full_path("text_encoders", gemma_path))
+    def load_model(self, gemma_path: str, ltxv_path: str, max_length: int, exec_context: execution_context.ExecutionContext):
+        path = Path(folder_paths.get_full_path(exec_context, "text_encoders", gemma_path))
         model_root = path.parents[1]
         tokenizer_path = Path(find_matching_dir(model_root, "tokenizer.model"))
         gemma_model_path = Path(find_matching_dir(model_root, "model*.safetensors"))
@@ -264,7 +265,7 @@ class LTXVGemmaCLIPModelLoader:
             logger.warning(f"Could not load processor from {model_root}: {e}")
 
         clip_dtype = torch.bfloat16
-        ltxv_full_path = folder_paths.get_full_path("checkpoints", ltxv_path)
+        ltxv_full_path = folder_paths.get_full_path(exec_context, "checkpoints", ltxv_path)
         clip_target = comfy.supported_models_base.ClipTarget(
             tokenizer=tokenizer_class,
             clip=ltxv_gemma_clip(

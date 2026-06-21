@@ -22,6 +22,8 @@ except ImportError:
 
 from .nodes_registry import comfy_node
 
+import execution_context
+
 
 def list_in_name(check_list, name):
     return any([x in name for x in check_list])
@@ -149,15 +151,18 @@ class LTXVQ8LoraModelLoader:
         self.loaded_lora = None
 
     @classmethod
-    def INPUT_TYPES(s):
+    def INPUT_TYPES(s, exec_context: execution_context.ExecutionContext):
         return {
             "required": {
                 "model": ("MODEL",),
-                "lora_name": (folder_paths.get_filename_list("loras"),),
+                "lora_name": (folder_paths.get_filename_list(exec_context, "loras"),),
                 "strength_model": (
                     "FLOAT",
                     {"default": 1.0, "min": -100.0, "max": 100.0, "step": 0.01},
                 ),
+            },
+            "hidden": {
+                "exec_context": "EXECUTION_CONTEXT",
             }
         }
 
@@ -165,7 +170,7 @@ class LTXVQ8LoraModelLoader:
     CATEGORY = "lightricks/LTXV"
     FUNCTION = "load_lora_model_only"
 
-    def load_lora(self, model, lora_name, strength_model):
+    def load_lora(self, model, lora_name, strength_model, exec_context: execution_context.ExecutionContext):
         quant_fn = hadamard_transform
         transformer = model.get_model_object("diffusion_model")
 
@@ -187,7 +192,7 @@ class LTXVQ8LoraModelLoader:
             skip_list += ["attn2"]
         if not quantize_ffn:
             skip_list += ["ff"]
-        lora_path = folder_paths.get_full_path_or_raise("loras", lora_name)
+        lora_path = folder_paths.get_full_path_or_raise(exec_context, "loras", lora_name)
         lora = comfy.utils.load_torch_file(lora_path, safe_load=True)
         new_lora = {}
         for k in lora:
